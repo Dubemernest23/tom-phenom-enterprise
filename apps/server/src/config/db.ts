@@ -11,25 +11,46 @@ import { Database } from '../database/types.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// const getMysqlTlsOptions = (): mysql.PoolOptions['ssl'] => {
+//   if (env.mysqlCaCertPath) {
+//     return { ca: fs.readFileSync(env.mysqlCaCertPath, 'utf8') };
+//   }
+
+//   if (env.mysqlCaCert) {
+//     return { ca: env.mysqlCaCert.replace(/\\n/g, '\n') };
+//   }
+
+//   const bundledCaPath = path.join(__dirname, '../../ca.pem');
+//   if (fs.existsSync(bundledCaPath)) {
+//     return { ca: fs.readFileSync(bundledCaPath, 'utf8') };
+//   }
+
+//   // Keep TLS enabled and certificate verification on, using Node's trusted roots.
+//   // Providers with a private CA can supply MYSQL_CA_CERT through the environment.
+//   return {};
+// };
+
 const getMysqlTlsOptions = (): mysql.PoolOptions['ssl'] => {
   if (env.mysqlCaCertPath) {
+    console.log('[db] CA source: MYSQL_CA_CERT_PATH =', env.mysqlCaCertPath);
     return { ca: fs.readFileSync(env.mysqlCaCertPath, 'utf8') };
   }
 
   if (env.mysqlCaCert) {
+    console.log('[db] CA source: MYSQL_CA_CERT env var');
     return { ca: env.mysqlCaCert.replace(/\\n/g, '\n') };
   }
 
   const bundledCaPath = path.join(__dirname, '../../ca.pem');
+  console.log('[db] looking for bundled CA at', bundledCaPath, 'exists:', fs.existsSync(bundledCaPath));
   if (fs.existsSync(bundledCaPath)) {
+    console.log('[db] CA source: bundled ca.pem');
     return { ca: fs.readFileSync(bundledCaPath, 'utf8') };
   }
 
-  // Keep TLS enabled and certificate verification on, using Node's trusted roots.
-  // Providers with a private CA can supply MYSQL_CA_CERT through the environment.
+  console.log('[db] CA source: Node system trust store');
   return {};
 };
-
 
 let pool: mysql.Pool | null = null;
 
